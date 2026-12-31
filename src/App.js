@@ -3,6 +3,7 @@ import ActionManager from "./ActionManager.js";
 import TriggerManager from "./TriggerManager.js";
 import YouTubeChatReader from "./YouTubeChatReader.js";
 import TikTokChatReader from "./TikTokChatReader.js";
+import ConnectionStatus from "./ConnectionStatus.js";
 
 class App {
     constructor(config) {
@@ -10,6 +11,7 @@ class App {
 
         this.actionManager = new ActionManager(this);
         this.triggerManager = new TriggerManager(this.actionManager, config);
+        this.connectionStatus = new ConnectionStatus(config);
         this.youTubeChatReader = config.youtube?.enabled === false
             ? null
             : new YouTubeChatReader(this.actionManager, this.triggerManager, config, this);
@@ -23,8 +25,31 @@ class App {
     connect() {
         this.twitchCom.connect();
         this.actionManager.connect();
-        this.youTubeChatReader?.connect();
-        this.tikTokChatReader?.connect();
+        this.youTubeChatReader?.connect().then((result) => {
+            this.updateStatus(
+                "youtube",
+                result?.isConnected === true,
+                result?.isConnected === true ? "YouTube live chat connected" : "YouTube live chat unavailable"
+            );
+        });
+        this.tikTokChatReader?.connect().then((result) => {
+            this.updateStatus(
+                "tiktok",
+                result?.isConnected === true,
+                result?.isConnected === true ? "TikTok live chat connected" : "TikTok live chat unavailable"
+            );
+        });
+    }
+
+    updateStatus(platform, connected, detail) {
+        this.connectionStatus.update(platform, connected, detail);
+        this.actionManager.sendStatus(this.connectionStatus.snapshot());
+    }
+
+    getStatus() {
+        return this.connectionStatus.snapshot(
+            this.actionManager.activeSocket !== null
+        );
     }
 
     addReadyFlag(mask) {

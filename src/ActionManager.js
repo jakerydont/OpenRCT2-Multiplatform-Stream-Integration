@@ -55,10 +55,13 @@ class ActionManager {
             this.activeSocket = socket;
             console.log("TCP connection with OpenRCT2 plugin has been established");
             that.app.addReadyFlag(8);
+            that.app.updateStatus("plugin", true, "OpenRCT2 plugin connected");
 
             socket.on("end", () => {
                 console.log("TCP connection with OpenRCT2 plugin has been closed");
+                this.activeSocket = null;
                 that.app.removeReadyFlag(8);
+                that.app.updateStatus("plugin", false, "Waiting for OpenRCT2 plugin");
             });
 
             socket.on("error", (err) => {
@@ -70,6 +73,12 @@ class ActionManager {
     send(data) {
         if (this.activeSocket) {
             this.activeSocket.write(JSON.stringify(data));
+        }
+    }
+
+    sendStatus(status) {
+        if (this.activeSocket) {
+            this.activeSocket.write(JSON.stringify(status));
         }
     }
 

@@ -60,11 +60,13 @@ class TwitchIRC {
         this.client.on('connected', (addr, port) => {
             console.log("Connected to Twitch chat");
             this.twitchCom.app.addReadyFlag(2);
+            this.twitchCom.app.updateStatus("twitch", true, "Twitch chat connected");
         });
 
         this.client.on('disconnected', (addr, port) => {
             console.log("Twitch chat disconnected");
             this.twitchCom.app.removeReadyFlag(2);
+            this.twitchCom.app.updateStatus("twitch", false, "Twitch chat disconnected");
         });
     }
 

@@ -29,6 +29,9 @@ class TwitchCom {
         this.webServer.get('/', (req, res) => {
             res.sendFile(path.resolve("public/index.html"));
         })
+        this.webServer.get('/status', (req, res) => {
+                res.json(this.app.getStatus());
+            })
         this.webServer.post('/access_token', (req, res) => {
             if (this.loginResolve) {
                 this.setAccessToken(req.body.access_token);
@@ -236,6 +239,7 @@ class TwitchCom {
         this.authenticate().then(() => {
             console.log("Completed Twitch authentication");
             this.app.addReadyFlag(1);
+            this.app.updateStatus("twitch", true, "Twitch authenticated");
 
             console.log("Creating PubSub");
             let pubSub = new PubSub(this.config, this.storedAccessToken, this.channelID, this);
@@ -255,6 +259,7 @@ class TwitchCom {
 
         }).catch((error) => {
             console.error("Failed Twitch authentication");
+            this.app.updateStatus("twitch", false, "Twitch authentication failed");
             console.error("An error occurred:", error); // Log the entire error object
             console.error("Error name:", error.name); // Log the type of error (e.g., ReferenceError)
             console.error("Error message:", error.message);

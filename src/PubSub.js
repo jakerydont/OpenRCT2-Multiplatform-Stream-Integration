@@ -21,7 +21,8 @@ class PubSub {
 
 
         const listener = new EventSubWsListener({ apiClient });
-        listener.start();
+        await listener.start();
+        this.twitchCom.app.updateStatus("twitch", true, "Twitch EventSub connected");
 
         const subscribeEvent = listener.onChannelSubscription(this.userID, e=> {
             try {

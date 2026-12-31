@@ -72,13 +72,13 @@ class ActionManager {
 
     send(data) {
         if (this.activeSocket) {
-            this.activeSocket.write(JSON.stringify(data));
+            this.activeSocket.write(JSON.stringify(data) + "\n");
         }
     }
 
     sendStatus(status) {
         if (this.activeSocket) {
-            this.activeSocket.write(JSON.stringify(status));
+            this.activeSocket.write(JSON.stringify(status) + "\n");
         }
     }
 

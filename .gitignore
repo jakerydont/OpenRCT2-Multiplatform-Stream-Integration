@@ -107,3 +107,4 @@ config.json
 access_token.bin
 log.txt
 log_data.txt
+.secrets.json

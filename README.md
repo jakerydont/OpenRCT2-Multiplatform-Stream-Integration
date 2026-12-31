@@ -28,3 +28,11 @@ Use it with the modernized [OpenRCT2 Stream Integration Plugin](https://github.c
 
 ## Testing
 - Run `npm test` for relay trigger, parameter, limit, and fallback tests.
+
+## Automated setup
+- Run `npm run setup` to open the local setup wizard.
+- Twitch: register a Twitch developer app, enter its client ID/secret, and authorize in the browser.
+- YouTube: create a Google OAuth web client, enable YouTube Data API v3, enter the credentials, and authorize.
+- TikTok: enter the Login Kit client key/secret and public live username. Login Kit requires an HTTPS redirect URI registered in the TikTok developer console.
+- Credentials are written to `.secrets.json`, which is excluded from Git.
+- Restart the relay after saving credentials so the platform adapters reload the secret configuration.

@@ -5,6 +5,11 @@ class YouTubeChatReader {
         this.integrationApp = integrationApp;
         this.config = config.youtube ?? {};
         this.apiKey = this.config.apiKey ?? process.env.YOUTUBE_API_KEY;
+        this.clientId = this.config.clientId ?? "";
+        this.clientSecret = this.config.clientSecret ?? "";
+        this.refreshToken = this.config.refreshToken ?? "";
+        this.accessToken = this.config.accessToken ?? "";
+        this.tokenExpiresAt = 0;
         this.channelName = this.config.channelName ?? "";
         this.channelId = this.config.channelId ?? "";
         this.liveVideoId = this.config.liveVideoId ?? "";
@@ -16,8 +21,8 @@ class YouTubeChatReader {
     }
 
     async connect() {
-        if (!this.apiKey) {
-            console.warn("YouTube integration disabled: YOUTUBE_API_KEY is not configured");
+        if (!this.apiKey && (!this.clientId || !this.refreshToken)) {
+            console.warn("YouTube integration disabled: API key or OAuth refresh token is not configured");
             return { isConnected: false };
         }
 
@@ -56,7 +61,19 @@ class YouTubeChatReader {
     }
 
     async getJson(url) {
-        const response = await fetch(url);
+        await this.ensureAccessToken();
+        const headers = this.accessToken
+            ? { Authorization: `Bearer ${this.accessToken}` }
+            : {};
+        let response = await fetch(url, { headers });
+        if (response.status === 401 && this.refreshToken) {
+            await this.refreshAccessToken(true);
+            response = await fetch(url, {
+                headers: this.accessToken
+                    ? { Authorization: `Bearer ${this.accessToken}` }
+                    : {}
+            });
+        }
         const data = await response.json();
         if (!response.ok) {
             throw new Error(data.error?.message ?? `YouTube API returned ${response.status}`);
@@ -64,25 +81,66 @@ class YouTubeChatReader {
         return data;
     }
 
+    async ensureAccessToken() {
+        if (this.accessToken && Date.now() < this.tokenExpiresAt) {
+            return;
+        }
+        if (this.refreshToken) {
+            await this.refreshAccessToken(false);
+        }
+    }
+
+    async refreshAccessToken(force) {
+        if (!force && !this.refreshToken) {
+            return;
+        }
+        if (!this.clientId || !this.clientSecret) {
+            return;
+        }
+        const response = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+                client_id: this.clientId,
+                client_secret: this.clientSecret,
+                refresh_token: this.refreshToken,
+                grant_type: "refresh_token"
+            })
+        });
+        const body = await response.json();
+        if (!response.ok) {
+            throw new Error(body.error_description || "YouTube token refresh failed.");
+        }
+        this.accessToken = body.access_token;
+        this.tokenExpiresAt = Date.now() + Math.max(60, (body.expires_in ?? 3600) - 60) * 1000;
+    }
+
     async getChannelId(channelName) {
         const handle = encodeURIComponent(channelName.replace(/^@/, ""));
-        const data = await this.getJson(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${handle}&key=${encodeURIComponent(this.apiKey)}`);
+        const data = await this.getJson(this.withApiKey(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${handle}`));
         return data.items?.[0]?.id ?? "";
     }
 
     async getLiveVideoId(channelId) {
-        const data = await this.getJson(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&eventType=live&channelId=${encodeURIComponent(channelId)}&key=${encodeURIComponent(this.apiKey)}`);
+        const data = await this.getJson(this.withApiKey(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&eventType=live&channelId=${encodeURIComponent(channelId)}`));
         return data.items?.[0]?.id?.videoId ?? "";
     }
 
     async getChatId(videoId) {
-        const data = await this.getJson(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&key=${encodeURIComponent(this.apiKey)}&id=${encodeURIComponent(videoId)}`);
+        const data = await this.getJson(this.withApiKey(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(videoId)}`));
         return data.items?.[0]?.liveStreamingDetails?.activeLiveChatId ?? "";
     }
 
     async getUserName(userId) {
-        const data = await this.getJson(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${encodeURIComponent(userId)}&key=${encodeURIComponent(this.apiKey)}`);
+        const data = await this.getJson(this.withApiKey(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${encodeURIComponent(userId)}`));
         return data.items?.[0]?.snippet?.title ?? userId;
+    }
+
+    withApiKey(url) {
+        if (!this.apiKey) {
+            return url;
+        }
+        return `${url}&key=${encodeURIComponent(this.apiKey)}`;
     }
 
     async getChatMessages() {
@@ -90,7 +148,7 @@ class YouTubeChatReader {
             return;
         }
         try {
-            const data = await this.getJson(`https://www.googleapis.com/youtube/v3/liveChat/messages?part=id,snippet,authorDetails&key=${encodeURIComponent(this.apiKey)}&liveChatId=${encodeURIComponent(this.chatId)}`);
+            const data = await this.getJson(this.withApiKey(`https://www.googleapis.com/youtube/v3/liveChat/messages?part=id,snippet,authorDetails&liveChatId=${encodeURIComponent(this.chatId)}`));
             for (const item of data.items ?? []) {
                 if (this.previousMessageIds.has(item.id)) {
                     continue;

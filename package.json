@@ -6,6 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "setup": "node src/index.js --setup",
     "test": "node --test"
   },
   "repository": {

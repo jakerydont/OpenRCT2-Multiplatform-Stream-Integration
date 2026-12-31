@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>OpenRCT2 Stream Integration Setup</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; max-width: 760px; margin: 32px auto; color: #20242a; }
+    section { border: 1px solid #ccd3dc; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; margin-top: 8px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; }
+    button, a.button { display: inline-block; margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 5px; background: #6441a5; color: white; text-decoration: none; cursor: pointer; }
+    .status { margin-top: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>OpenRCT2 Stream Integration Setup</h1>
+  <p>Developer app registration is platform-specific. This wizard stores credentials locally and completes OAuth authorization.</p>
+
+  <section>
+    <h2>Twitch</h2>
+    <p>Register an application at <a href="https://dev.twitch.tv/console/apps" target="_blank">Twitch Developer Console</a>. Set an OAuth redirect URL to <code id="twitchRedirect"></code>.</p>
+    <form id="twitchForm">
+      <label>Client ID<input name="clientId" autocomplete="off"></label>
+      <label>Client secret<input name="clientSecret" type="password"></label>
+      <label>Channel name<input name="channelName" value="jakerydont"></label>
+      <button type="submit">Save Twitch credentials</button>
+      <a class="button" href="/setup/twitch/start">Authorize Twitch</a>
+    </form>
+  </section>
+
+  <section>
+    <h2>YouTube</h2>
+    <p>Create a Google OAuth web client at <a href="https://console.cloud.google.com/auth/clients" target="_blank">Google Credentials</a>. Enable YouTube Data API v3 and set <code id="youtubeRedirect"></code> as an authorized redirect URI.</p>
+    <form id="youtubeForm">
+      <label>API key (optional)<input name="apiKey"></label>
+      <label>OAuth client ID<input name="clientId" autocomplete="off"></label>
+      <label>OAuth client secret<input name="clientSecret" type="password"></label>
+      <label>Channel name<input name="channelName"></label>
+      <button type="submit">Save YouTube credentials</button>
+      <a class="button" href="/setup/youtube/start">Authorize YouTube</a>
+    </form>
+  </section>
+
+  <section>
+    <h2>TikTok</h2>
+    <p>Create a Login Kit app at <a href="https://developers.tiktok.com/apps/" target="_blank">TikTok Developer Portal</a>. Live chat reading also needs the public TikTok username below.</p>
+    <form id="tiktokForm">
+      <label>Client key<input name="clientKey" autocomplete="off"></label>
+      <label>Client secret<input name="clientSecret" type="password"></label>
+      <label>Public TikTok username (without @)<input name="uniqueId"></label>
+      <label>Registered HTTPS redirect URI<input name="redirectUri" placeholder="https://example.com/setup/tiktok/callback"></label>
+      <button type="submit">Save TikTok credentials</button>
+      <a class="button" href="/setup/tiktok/start">Authorize TikTok</a>
+    </form>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <div id="status" class="status">Loading...</div>
+  </section>
+
+  <script>
+    const origin = window.location.origin;
+    document.getElementById("twitchRedirect").textContent = origin + "/setup/twitch/callback";
+    document.getElementById("youtubeRedirect").textContent = origin + "/setup/youtube/callback";
+
+    async function save(form, url) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Save failed");
+      await refreshStatus();
+      alert("Credentials saved.");
+    }
+
+    async function refreshStatus() {
+      const response = await fetch("/setup/status");
+      const status = await response.json();
+      document.getElementById("status").textContent =
+        "Twitch: " + (status.twitch.authenticated ? "authorized" : "not authorized")
+        + " | YouTube: " + (status.youtube.authenticated ? "authorized" : "not authorized")
+        + " | TikTok: " + (status.tiktok.authenticated ? "authorized" : "not authorized")
+        + " | TikTok live username: " + (status.tiktok.uniqueIdConfigured ? "configured" : "missing");
+    }
+
+    document.getElementById("twitchForm").addEventListener("submit", event => {
+      event.preventDefault();
+      save(event.currentTarget, "/setup/twitch").catch(error => alert(error.message));
+    });
+    document.getElementById("youtubeForm").addEventListener("submit", event => {
+      event.preventDefault();
+      save(event.currentTarget, "/setup/youtube").catch(error => alert(error.message));
+    });
+    document.getElementById("tiktokForm").addEventListener("submit", event => {
+      event.preventDefault();
+      save(event.currentTarget, "/setup/tiktok").catch(error => alert(error.message));
+    });
+    refreshStatus();
+  </script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 import TwitchCom from "./TwitchCom.js";
 import ActionManager from "./ActionManager.js";
 import TriggerManager from "./TriggerManager.js";
+import YouTubeChatReader from "./YouTubeChatReader.js";
+import TikTokChatReader from "./TikTokChatReader.js";
 
 class App {
     constructor(config) {
@@ -8,6 +10,12 @@ class App {
 
         this.actionManager = new ActionManager(this);
         this.triggerManager = new TriggerManager(this.actionManager, config);
+        this.youTubeChatReader = config.youtube?.enabled === false
+            ? null
+            : new YouTubeChatReader(this.actionManager, this.triggerManager, config, this);
+        this.tikTokChatReader = config.tiktok?.enabled === false
+            ? null
+            : new TikTokChatReader(this.actionManager, this.triggerManager, config, this);
 
         this.readyFlag = 0;
     }
@@ -15,6 +23,8 @@ class App {
     connect() {
         this.twitchCom.connect();
         this.actionManager.connect();
+        this.youTubeChatReader?.connect();
+        this.tikTokChatReader?.connect();
     }
 
     addReadyFlag(mask) {

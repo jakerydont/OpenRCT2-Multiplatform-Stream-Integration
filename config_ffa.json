@@ -1,6 +1,21 @@
 {
+    "verbose": false,
     "twitch": {
-        "botName": "RCT Bot"
+        "botName": "RCT Bot",
+        "interactions": []
+    },
+    "youtube": {
+        "enabled": false,
+        "channelName": "",
+        "channelId": "",
+        "liveVideoId": "",
+        "pollInterval": 5000,
+        "interactions": []
+    },
+    "tiktok": {
+        "enabled": false,
+        "uniqueId": "",
+        "interactions": []
     },
     "callbackPort": 8080,
     "interactions": [

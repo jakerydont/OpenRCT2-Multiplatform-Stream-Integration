@@ -1,20 +1,30 @@
-# OpenRCT2 Stream Integration Relay
-Project aiming to add the OpenRCT2 Twitch stream integration back in using a plugin.
-OpenRCT2 plugins cannot communicate with Twitch directly, this project is the relay that will communicate with Twitch, and the OpenRCT2 plugin. Get the [OpenRCT2 Stream Integration Plugin](https://github.com/oli414/StreamIntegrationPlugin) here.
+# OpenRCT2 Multiplatform Stream Integration Relay
+This is Jakob's modernized fork of the official OpenRCT2 stream integration relay. It uses the official Twurple and EventSub implementation and adds optional YouTube and TikTok adapters.
+
+Use it with the modernized [OpenRCT2 Stream Integration Plugin](https://github.com/jakerydont/OpenRCT2-StreamIntegrationPlugin).
 
 ## Prerequisites
-- Install [Node.js](https://nodejs.org/en/) (Recommended version)
+- Install Node.js 20 or newer.
+- Install and run the matching OpenRCT2 plugin.
 
 ## Installation
-- [Download this project](https://github.com/oli414/OpenRCT2StreamIntegration/archive/master.zip) and unzip it where you like
-- Run `install.bat` (On Windows), or: Navigate a command prompt to the project folder and run `npm install`
-- (optional) Open `Config.json` with a text/code editor to customize how viewers can interact with your game. Visit [the wiki](https://github.com/oli414/OpenRCT2StreamIntegration/wiki) for more information
+- Run `npm install`.
+- Copy `config.example.json` to `config.json` and configure the integrations you want.
+- Set `YOUTUBE_API_KEY` in the environment before enabling YouTube.
+- Set a TikTok `uniqueId` before enabling TikTok.
+- Install the matching plugin from `build/StreamIntegration.js`.
 
-- Install the OpenRCT2 Stream Integration Plugin ([installation steps here](https://github.com/oli414/StreamIntegrationPlugin))
+## Running
+- Run `npm start`.
+- Twitch authentication opens in the default browser.
+- Start OpenRCT2 and load a park.
+- Open the Twitch Stream Integration window and verify that the plugin status is connected.
 
-## Running the OpenRCT2 Stream Integration for Twitch
-- Run `start commands stream.bat` from the Relay's installation folder (On Windows), or: Navigate a command prompt to the project folder and run `npm run start`
-- Your default browser may open asking you to log into Twitch, and give permission for the OpenRCT2 Stream Integration to keep track of channel activities
-- Wait for the command prompt to show "All systems are up and running"
-- Run OpenRCT2 and load a park
-- Open the Twitch Stream Integration window under the map icon and verify that the status is "Connected"
+## Platform configuration
+- `twitch.interactions` contains Twitch-only interactions.
+- `youtube.interactions` contains YouTube-only interactions.
+- `tiktok.interactions` contains TikTok-only interactions.
+- Top-level `interactions` is the global fallback.
+
+## Testing
+- Run `npm test` for relay trigger, parameter, limit, and fallback tests.

@@ -3,96 +3,140 @@
 class TriggerManager {
     constructor(actionManager, config) {
         this.actionManager = actionManager;
-
-        this.interactions = config.interactions;
+        this.verbose = config.verbose === true;
+        this.twitchInteractions = config.twitch?.interactions ?? [];
+        this.youtubeInteractions = config.youtube?.interactions ?? [];
+        this.tiktokInteractions = config.tiktok?.interactions ?? [];
+        this.globalInteractions = config.interactions ?? [];
     }
 
-    trigger(type, params) {
-        for (let i = 0; i < this.interactions.length; i++) {
-            let interaction = this.interactions[i];
+    trigger(type, params, source = "") {
+        const platformInteractions = {
+            TWITCH: this.twitchInteractions,
+            YOUTUBE: this.youtubeInteractions,
+            TIKTOK: this.tiktokInteractions
+        };
 
-            let trigger = interaction.trigger;
+        let success = false;
+        if (source && platformInteractions[source]) {
+            success = this.processInteractions(platformInteractions[source], params, type);
+        }
+        if (!success) {
+            success = this.processInteractions(this.globalInteractions, params, type);
+        }
+        if (!success && this.verbose) {
+            console.warn(`No interaction found for ${type} with params ${JSON.stringify(params)} from ${source || "unknown"}`);
+        }
+    }
 
-            function appendActionParams(oldParams) {
-                let newParams = {
-
-                };
-                for (let key in oldParams) {
-                    newParams[key] = oldParams[key];
-                }
-                if (interaction.actionParams) {
-                    for (let key in interaction.actionParams) {
-                        newParams[key] = interaction.actionParams[key];
-                    }
-                }
-                return newParams;
+    processInteractions(interactions, params, type) {
+        for (const interaction of interactions ?? []) {
+            const trigger = interaction.trigger;
+            if (!trigger || trigger.type !== type) {
+                continue;
             }
 
-            function isNumber(n) {
-                return typeof n == 'number' && !isNaN(n) && isFinite(n);
+            if (type === "COMMAND" || type === "CHAT_JOIN_COMMAND") {
+                const message = String(params.message ?? "").trim();
+                const command = String(trigger.command ?? "").trim();
+                if (!command) {
+                    continue;
+                }
+                const parts = message.split(/\s+/);
+                if (parts[0]?.toLowerCase() !== command.toLowerCase()) {
+                    continue;
+                }
+                const strippedMessage = message.substring(command.length).trim();
+                const newParams = this.buildParams(params, trigger, interaction.actionParams);
+                if (!newParams) {
+                    continue;
+                }
+                newParams.message = this.applyLimits(strippedMessage, trigger.limits);
+                this.actionManager.trigger(interaction.action, {
+                    ...newParams,
+                    ...(interaction.actionParams ?? {})
+                });
+                return true;
             }
 
-            function applyLimits() {
-                let newParams = {
-
-                };
-                for (let key in params) {
-                    newParams[key] = params[key];
+            if (type === "CHANNEL_POINTS_REWARD") {
+                const rewardTitle = String(params.rewardTitle ?? "").trim();
+                if (rewardTitle.toLowerCase() !== String(trigger.rewardTitle ?? "").trim().toLowerCase()) {
+                    continue;
                 }
-                if (interaction.trigger.limits) {
-                    if (interaction.trigger.limits.default && newParams.message == "") {
-                        newParams.message = interaction.trigger.limits.default;
-                    }
-                    if (isNumber(parseInt(newParams.message))) {
-                        let val = parseInt(newParams.message);
-                        if (interaction.trigger.limits.min && val < interaction.trigger.limits.min) {
-                            val = interaction.trigger.limits.min;
-                        }
-                        if (interaction.trigger.limits.max && val > interaction.trigger.limits.max) {
-                            val = interaction.trigger.limits.max;
-                        }
-                        newParams.message = val + "";
-                    }
+                const newParams = this.buildParams(params, trigger, interaction.actionParams);
+                if (!newParams) {
+                    continue;
                 }
-                return newParams;
+                newParams.message = this.applyLimits(params.message, trigger.limits);
+                this.actionManager.trigger(interaction.action, {
+                    ...newParams,
+                    ...(interaction.actionParams ?? {})
+                });
+                return true;
             }
 
-            if (interaction.trigger.type == type) {
-                if (type == "COMMAND") {
-                    let firstPart = params.message.split(" ")[0];
-                    if (firstPart.toLowerCase() == interaction.trigger.command.toLowerCase()) {
-                        let strippedMessage = params.message.substring(interaction.trigger.command.length);
-                        params.message = strippedMessage.trim();
-                        let newParams = applyLimits();
-                        newParams = appendActionParams(newParams);
-                        this.actionManager.trigger(interaction.action, newParams);
-                    }
+            if (type === "SUBSCRIPTION") {
+                const newParams = this.buildParams(params, trigger, interaction.actionParams);
+                if (!newParams) {
+                    continue;
                 }
-                else if (type == "CHANNEL_POINTS_REWARD") {
-                    if (params.rewardTitle.toLowerCase().trim() == interaction.trigger.rewardTitle.toLowerCase()) {
-                        let newParams = applyLimits();
-                        newParams = appendActionParams(newParams);
-                        this.actionManager.trigger(interaction.action, newParams);
-                    }
+                newParams.message = this.applyLimits(params.message, trigger.limits);
+                if (trigger.useGiverName) {
+                    newParams.username = newParams.giver;
                 }
-                else if (type == "SUBSCRIPTION") {
-                    let newParams = applyLimits();
-                    newParams = appendActionParams(newParams);
-                    if (trigger.useGiverName) {
-                        newParams.username = newParams.giver;
-                    }
-                    if (newParams.message == "") {
-                        newParams.message = newParams.username;
-                    }
-                    this.actionManager.trigger(interaction.action, newParams);
+                if (newParams.message === "") {
+                    newParams.message = newParams.username;
                 }
-                else if (type == "VIEWER_JOINS") {
-                    let newParams = applyLimits();
-                    newParams = appendActionParams(newParams);
-                    this.actionManager.trigger(interaction.action, newParams);
+                this.actionManager.trigger(interaction.action, {
+                    ...newParams,
+                    ...(interaction.actionParams ?? {})
+                });
+                return true;
+            }
+
+            if (type === "VIEWER_JOINS") {
+                const newParams = this.buildParams(params, trigger, interaction.actionParams);
+                if (!newParams) {
+                    continue;
                 }
+                newParams.message = this.applyLimits(params.message, trigger.limits);
+                this.actionManager.trigger(interaction.action, {
+                    ...newParams,
+                    ...(interaction.actionParams ?? {})
+                });
+                return true;
             }
         }
+        return false;
+    }
+
+    buildParams(params, trigger, actionParams) {
+        if (trigger.subsOnly && params.subscriber !== true) {
+            return null;
+        }
+        return { ...params };
+    }
+
+    applyLimits(value, limits) {
+        if (!limits) {
+            return value;
+        }
+        let result = value ?? "";
+        if (String(result).trim() === "" && limits.default !== undefined) {
+            result = String(limits.default);
+        }
+        if (/^-?\d+$/.test(String(result).trim())) {
+            let numeric = Number.parseInt(String(result).trim(), 10);
+            if (limits.min !== undefined) {
+                numeric = Math.max(numeric, limits.min);
+            }
+            if (limits.max !== undefined) {
+                numeric = Math.min(numeric, limits.max);
+            }
+            return String(numeric);
+        }
+        return result;
     }
 }
 

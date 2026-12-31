@@ -14,14 +14,9 @@ class PubSub {
     async connect() {
         const authProvider = await new StaticAuthProvider(this.config.appConfig.appClientID, this.auth_token);
         const apiClient = new ApiClient({ authProvider });
-        console.log(`Bot name: ${this.config.twitch.botName}`);
-        const user = await apiClient.users.getUserByName(this.config.twitch.botName);
-        this.userID = "";
-        if (user) {
-            this.userID = user.id;
-            console.log(`User ID for ${this.config.twitch.botName}: ${user.id}`);
-        } else {
-            console.log(`User ${this.config.twitch.botName} not found.`);
+        this.userID = this.channelID;
+        if (!this.userID) {
+            throw new Error("Twitch broadcaster channel ID is unavailable");
         }
 
 
@@ -43,7 +38,7 @@ class PubSub {
                     message: user_input,
                     username: username,
                     subscriber: true
-                });
+                }, "TWITCH");
             } catch (error) {
                 console.error("An error occurred:", error);
                 console.error("Error name:", error.name);
@@ -62,7 +57,7 @@ class PubSub {
                     message: user_input,
                     username: username,
                     subscriber: false
-                });
+                }, "TWITCH");
             } catch (error) {
                 console.error("An error occurred:", error);
                 console.error("Error name:", error.name);

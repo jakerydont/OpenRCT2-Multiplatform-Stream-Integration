@@ -6,11 +6,11 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oli414/OpenRCT2StreamIntegration.git"
+    "url": "git+https://github.com/jakerydont/OpenRCT2-Multiplatform-Stream-Integration.git"
   },
   "author": "Oli414",
   "license": "MIT",
@@ -19,11 +19,13 @@
   },
   "homepage": "https://github.com/oli414/OpenRCT2StreamIntegration#readme",
   "dependencies": {
+    "@twurple/api": "^7.4.0",
     "@twurple/auth": "^7.3.0",
     "@twurple/chat": "^7.3.0",
     "@twurple/eventsub-ws": "^7.3.0",
     "express": "^5.1.0",
     "open": "^10.2.0",
+    "tiktok-live-connector": "^2.7.0",
     "tmi.js": "^1.8.5",
     "websocket": "^1.0.35"
   }

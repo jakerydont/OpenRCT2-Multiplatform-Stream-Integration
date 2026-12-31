@@ -1,8 +1,8 @@
 import { request } from 'node:https';
-const opn = import('open');
+import open from 'open';
 import express from "express";
 import fs from "fs";
-const path = import('path');
+import path from "node:path";
 
 import PubSub from "./PubSub.js";
 import TwitchIRC from "./TwitchIRC.js";
@@ -107,7 +107,7 @@ class TwitchCom {
                 "chat:read"//,
                 //"channel:moderate"
             ]
-            opn.default("https://id.twitch.tv/oauth2/authorize?client_id=" + encodeURI(this.appClientID) + "&redirect_uri=" + encodeURI(this.redirectUri + ":" + this.webServerPort) + "&response_type=token&scope=" + encodeURI(scope.join(' ')));
+            open("https://id.twitch.tv/oauth2/authorize?client_id=" + encodeURI(this.appClientID) + "&redirect_uri=" + encodeURI(this.redirectUri + ":" + this.webServerPort) + "&response_type=token&scope=" + encodeURI(scope.join(' ')));
         });
     }
 

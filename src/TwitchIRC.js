@@ -18,7 +18,9 @@ class TwitchIRC {
             },
             identity: {
                 username: this.channelName,
-                password: this.authToken
+                password: this.authToken.startsWith("oauth:")
+                    ? this.authToken
+                    : `oauth:${this.authToken}`
             },
             channels: [
                 this.channelName
@@ -34,14 +36,14 @@ class TwitchIRC {
                     message: "",
                     username: context["display-name"],
                     subscriber: false
-                });
+                }, "TWITCH");
             }
 
             that.twitchCom.app.triggerManager.trigger("COMMAND", {
                 message: msg,
                 username: context["display-name"],
                 subscriber: context.subscriber
-            });
+            }, "TWITCH");
         });
 
         //*
@@ -51,7 +53,7 @@ class TwitchIRC {
                     message: "",
                     username: data.data[0].display_name,
                     subscriber: false
-                });
+                }, "TWITCH");
             });
         });//*/
 
